@@ -32,6 +32,31 @@ Widget build(BuildContext context) {
 | `hostJsonEncode(value)` | — | `jsonEncode` helper. |
 | `hostJsonDecode(source)` | — | `jsonDecode` helper. |
 | `hostAiChat(prompt)` | `ai` | Runs the prompt through the user's selected local chat model. 1-4000 chars. Throws when no model is ready or the answer is empty. Nothing leaves the phone. |
+| `hostCommunityPosts()` | `social` | The live community posts (not expired, not dismissed), newest first. Maps: `id`, `authorName`, `authorHandle`, `text`, `createdAt`, `announcement`, `mine`. |
+| `hostCommunityEvents()` | `social` | The live community events, soonest first. Maps: `id`, `title`, `place`, `startAt`, `note`, `createdByName`, `createdAt`, `mine`. |
+| `hostPostCommunityPost(text, {announcement})` | `social` | Writes a post on the community board and broadcasts it to friends. Text up to 600 chars. Returns the created post. |
+| `hostPostCommunityEvent({title, startAt, place, note})` | `social` | Posts an event and broadcasts it. `startAt` is ms since epoch, in the future. Returns the created event. |
+| `hostRemoveCommunityPost(id)` | `social` | Deletes your own post (broadcast), or hides someone else's locally. |
+| `hostRemoveCommunityEvent(id)` | `social` | Cancels your own event (broadcast), or hides someone else's locally. |
+| `hostFeedMoments()` | `feed` | The visible public feed (moments from transactions, posts and stories), newest first. Maps: `id`, `kind`, `title`, `body`, `authorName`, `authorHandle`, `amount`, `createdAt`, `mine`. |
+| `hostPosts()` | `feed` | The public posts (24h lifetime), newest first. Maps: `id`, `author`, `authorHandle`, `text`, `timestamp`, `image` (base64 JPEG or null), `placeName`, `address`, `mine`. |
+| `hostPublishPost(text, {photo})` | `feed` | Publishes a public post. `photo` an optional base64 JPEG (degraded by the host). Returns how many phones it reached directly. |
+| `hostDeletePost(id)` | `feed` | Deletes your own post (broadcast), or hides someone else's locally. |
+| `hostStories()` | `feed` | The user's own stories (24h lifetime), newest first. Maps: `id`, `placeName`, `address`, `caption`, `timestamp`, `image`, `mine`. |
+| `hostPublishStory({placeName, address, lat, lng, caption, photo})` | `feed` | Publishes a story at a place. Returns how many phones it reached directly. |
+| `hostDeleteStory(id)` | `feed` | Deletes one of the user's own stories (broadcast). |
+| `hostFriends()` | `chat` | The friend list. Maps: `id`, `name`, `username`, `peerId`, `lastSeen`, `pending`. |
+| `hostAddFriend(peerId, {name})` | `chat` | Sends a friend invite. Returns true when it was sent. |
+| `hostRemoveFriend(peerId)` | `chat` | Removes a friend. |
+| `hostNudge(peerId)` | `chat` | Sends a nudge (vibrate/sound). Returns true when sent. |
+| `hostConversations()` | `chat` | One map per conversation: `peerId`, `name`, `unread`, `lastText`, `lastTimestamp`, `messages` (list of `id`, `authorName`, `text`, `timestamp`, `mine`, `read`, `attachmentKind`). |
+| `hostMessages(peerId)` | `chat` | One conversation's messages, oldest first (same message shape). |
+| `hostSendMessage(peerId, text)` | `chat` | Sends a direct message **as the user** (E2E encrypted). Up to 1000 chars. Returns true when handed to the network. |
+| `hostGroups()` | `chat` | The group chats. Maps: `id`, `name`, `description`, `memberPeerIds`, `adminPeerIds`, `createdBy`, `createdAt`. |
+| `hostCreateGroup(name, {members, description})` | `chat` | Creates a group and invites the members. Returns the created group. |
+| `hostSendGroupMessage(groupId, text)` | `chat` | Sends a message to a group **as the user**. Returns true when handed to the network. |
+| `hostLeaveGroup(groupId)` | `chat` | Leaves a group. |
+| `hostNearbyFriends()` | `location` | Friends seen in the last 30s, newest first. Maps: `peerId`, `name`, `username`, `seenAt`. |
 
 ## The stub file
 
@@ -66,6 +91,9 @@ void hostLog(String message) => throw UnimplementedError();
 String hostJsonEncode(Object value) => throw UnimplementedError();
 dynamic hostJsonDecode(String source) => throw UnimplementedError();
 Future<String> hostAiChat(String prompt) => throw UnimplementedError();
+// ... plus the social / feed / chat / location functions from the table
+// above. The full contract is in the examples' lib/ext_api.dart, e.g.
+// examples/community_extension/lib/ext_api.dart in the BuckMe repo.
 ```
 
 ## Storage is namespaced

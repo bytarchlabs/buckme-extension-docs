@@ -42,6 +42,10 @@ the extension to it at every host-API call afterwards.
 | `transactions` | `hostRecentTransactions` |
 | `navigation` | reserved for host screens (not yet exposed) |
 | `ai` | `hostAiChat` (the user's local chat model) |
+| `social` | the community board (`hostCommunity*`) |
+| `feed` | the public feed and stories (`hostFeed*`, `hostPost*`, `hostStory*`) |
+| `chat` | friends, direct messages and groups (`hostFriends*`, `hostConversations`, `hostMessages`, `hostSendMessage`, `hostGroup*`) — can read conversations and send **as the user** |
+| `location` | nearby friends (`hostNearbyFriends`) |
 
 Ask for the smallest set that works. The user sees the list at install and
 can revoke any of them later in the extension's details sheet; a revoked
