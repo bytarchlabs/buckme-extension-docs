@@ -41,6 +41,7 @@ the extension to it at every host-API call afterwards.
 | `profile` | `hostUserName`, `hostUserHandle`, `hostCheckingBalance`, `hostSavingsBalance` |
 | `transactions` | `hostRecentTransactions` |
 | `navigation` | reserved for host screens (not yet exposed) |
+| `ai` | `hostAiChat` (the user's local chat model) |
 
 Ask for the smallest set that works. The user sees the list at install and
 can revoke any of them later in the extension's details sheet; a revoked

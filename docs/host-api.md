@@ -31,6 +31,7 @@ Widget build(BuildContext context) {
 | `hostLog(message)` | — | Writes a line to the extension's own log ring (200 lines), visible in the extension manager. |
 | `hostJsonEncode(value)` | — | `jsonEncode` helper. |
 | `hostJsonDecode(source)` | — | `jsonDecode` helper. |
+| `hostAiChat(prompt)` | `ai` | Runs the prompt through the user's selected local chat model. 1-4000 chars. Throws when no model is ready or the answer is empty. Nothing leaves the phone. |
 
 ## The stub file
 
@@ -64,6 +65,7 @@ List<Map<String, dynamic>> hostRecentTransactions({int limit = 20}) =>
 void hostLog(String message) => throw UnimplementedError();
 String hostJsonEncode(Object value) => throw UnimplementedError();
 dynamic hostJsonDecode(String source) => throw UnimplementedError();
+Future<String> hostAiChat(String prompt) => throw UnimplementedError();
 ```
 
 ## Storage is namespaced
