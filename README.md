@@ -1,84 +1,81 @@
-# Building BuckMe extensions
+# BuckMe Extension Documentation
 
-BuckMe extensions are small Dart programs that run **inside** the app. They
-build real Flutter widgets, call a small permission-gated host API, and are
-distributed as plain source bundles through GitHub Releases.
+This repo documents how to build
+[BuckMe](https://github.com/bytarchlabs/buckme) extensions: small Dart
+programs that run inside the app with the permissions the user approves.
+It is written for the person (or agent) writing an extension, and for the
+future agent that has to update it.
 
-This repo is the documentation for writing one. No server, no SDK install,
-no Android build: a text editor and a GitHub account are enough.
+The working extensions live in the registry repo:
+[bytarchlabs/buckme-extensions](https://github.com/bytarchlabs/buckme-extensions).
 
-## Start here
+## What is here
 
-| Doc | What it covers |
+| Path | What it covers | Last verified |
+| --- | --- | --- |
+| `docs/getting-started.md` | First extension in 8 steps: manifest, stub, entrypoint, install, interactivity, a host call, validate, publish | 2026-12-23 |
+| `docs/manifest.md` | Every manifest field with its validation rules, permissions table, versioning | 2026-12-23 |
+| `docs/host-api.md` | All 12 host API functions, the stub to copy, storage namespacing, network rules | 2026-12-23 |
+| `docs/widgets.md` | The bridged widget surface, StatefulWidget + setState, lists, text input, theming | 2026-12-23 |
+| `docs/state-and-async.md` | `build` must be sync, `mounted` after every await, timers, error behavior | 2026-12-23 |
+| `docs/testing.md` | The CLI validator, what it cannot catch, the extension log, the reinstall loop | 2026-12-23 |
+| `docs/publishing.md` | Packaging, `__` asset naming, release tags, updates | 2026-12-23 |
+| `docs/sandbox.md` | The two security rings, load-time rejection, known limitations | 2026-12-23 |
+
+The extension API version these docs describe is **1** (`extensionApiVersion: 1`).
+A manifest asking for a later version is rejected by the host, so the docs
+cannot silently drift past what the app accepts.
+
+## Where the truth lives
+
+These docs describe behavior implemented in the app repo. When they
+disagree, the code wins, and these are the files to check:
+
+| Doc topic | Source of truth |
 | --- | --- |
-| [Getting started](docs/getting-started.md) | Your first extension in five files, installable in minutes |
-| [The manifest](docs/manifest.md) | Every field, the validation rules, versioning |
-| [The host API](docs/host-api.md) | `hostFetch`, `hostStorage*`, `hostNotify`, profile and transactions, permissions |
-| [Widgets and UI](docs/widgets.md) | What is bridged, `StatefulWidget` + `setState`, lists, text input, themes, layout |
-| [State and async](docs/state-and-async.md) | `await`, timers, `setState` across async gaps, `mounted` |
-| [Testing locally](docs/testing.md) | The CLI validator, what it catches, what it cannot |
-| [Publishing](docs/publishing.md) | Packaging, GitHub Releases, the `__` asset naming, tags |
-| [The sandbox](docs/sandbox.md) | What the interpreter forbids, why, and the two security rings |
+| Manifest fields and validation | `lib/extensions/manifest.dart` |
+| Host API functions and permissions | `lib/extensions/host_api.dart`, `lib/extensions/permissions.dart` |
+| The interpreter, load, and the dispatcher | `lib/extensions/runtime.dart`, `lib/extensions/bundle_paths.dart` |
+| Install / uninstall / revocations | `lib/extensions/manager.dart` |
+| The bridged widget surface | generated in `tom_d4rt_flutter` (the `bridges/*.b.dart` files) |
+| The CLI validator and packager | `tool/extension_cli.dart` |
+| Architecture and security model | app repo `docs/extensions/architecture.md` |
+| A working example | app repo `examples/weather_extension/` |
 
-## The one-minute shape
+## For future agents
 
-An extension is a folder with a manifest and Dart source:
+- **Verify against the code, not the docs, before changing a claim.** The
+  table above says which file implements each topic. The docs were written
+  from those files on 2026-12-23; a later commit may have changed a limit
+  (the fetch cap, the storage caps, the permission list).
+- **The example is the executable contract.** `examples/weather_extension/`
+  in the app repo is tested in CI (the render test drives the real
+  interpreter through it). If a doc example stops matching it, fix the doc
+  or the example, not neither.
+- **The host API stub is generated, not imported.** `lib/ext_api.dart` in
+  an extension is a local copy of the signatures so the file analyzes
+  standalone. The host replaces it at load with a wrapper bound to the
+  extension id. Docs describing "the stub runs" are wrong; it never runs.
+- **Do not invent host API functions.** If a function is not in
+  `docs/host-api.md` and not in `lib/extensions/host_api.dart`, it does not
+  exist. The `navigation` permission is reserved and has no function yet.
+- **Relative imports resolve against the importing file's folder.**
+  `lib/main.dart` + `import 'ext_api.dart'` -> `lib/ext_api.dart`. Absolute
+  paths, `..`, and other URI schemes are rejected at load. This is the
+  single most common install failure.
+- **The marketplace is a GitHub client.** A release is discoverable when
+  the repo is public, the tag is `<id>@<version>`, and the assets carry a
+  valid manifest. There is no server and no review.
+- **Update the "Last verified" column** when you re-check a page against
+  the code. A doc that cannot be dated cannot be trusted.
 
-```
-my_extension/
-  manifest.json
-  lib/main.dart      # Widget build(BuildContext context) { ... }
-  lib/ext_api.dart   # the host API stub (copy from the example, never runs)
-```
+## Building the docs
 
-`manifest.json`:
+Nothing to build: plain markdown, readable on GitHub. If a hosted site is
+wanted later, a `mkdocs.yml` on top of these files is the whole change.
 
-```json
-{
-  "id": "com.example.myext",
-  "name": "My Extension",
-  "version": "1.0.0",
-  "description": "What it does.",
-  "publisher": "Your Name",
-  "entrypoint": "lib/main.dart",
-  "extensionApiVersion": 1,
-  "permissions": ["network"]
-}
-```
+## Reporting a doc bug
 
-The entrypoint declares a top-level `Widget build(BuildContext context)` and
-returns widgets the host renders inside its own app.
-
-## Where to copy from
-
-The working example is in the app repo:
-[`examples/weather_extension/`](https://github.com/bytarchlabs/buckme/tree/main/examples/weather_extension)
-— a card that fetches a 7-day forecast from a real keyless weather API, with
-a `StatefulWidget`, `setState`, async/await, and a bar chart built from
-containers. The registry repo
-([`bytarchlabs/buckme-extensions`](https://github.com/bytarchlabs/buckme-extensions))
-shows what a published release looks like.
-
-## Model and limits (read once)
-
-- The app is AOT-compiled, so extension code runs on an embedded Dart
-  interpreter with a generated Flutter Material bridge. The surface you get
-  is the Material widgets listed in [widgets](docs/widgets.md), plus
-  `dart:math`, `dart:convert`, and `Future`/`Timer` — not arbitrary pub.dev
-  packages.
-- No `dart:io`, no sockets, no isolates, no filesystem, no native plugins.
-  Network and storage go through the host API with permission checks.
-- Interpreted code is slower than compiled Dart. Keep per-frame work
-  bounded.
-
-The full architecture notes live in the app repo:
-[`docs/extensions/architecture.md`](https://github.com/bytarchlabs/buckme/tree/main/docs/extensions).
-
-## The two rules that catch everyone
-
-1. **`build` must be synchronous.** It is called like any widget `build`:
-   return a widget now, start async work in callbacks (`onPressed`,
-   `initState`), and `setState` when it lands.
-2. **`import 'ext_api.dart';` is a stub, not the implementation.** The host
-   replaces it at load with a generated wrapper bound to your extension.
-   Keep the copy in your repo analyzable; never call its throwing bodies.
+Open an issue on this repo, or fix it and open a PR. If the doc disagrees
+with the code, the fix is either the doc or the code; say which in the PR
+description.
